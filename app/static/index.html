@@ -1,0 +1,1378 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Real-Time Speech to Text</title>
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 30px;
+            background: #f3f5fc;
+            font-family: Arial, sans-serif;
+            color: #172033;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: auto;
+        }
+
+        .card {
+            background: white;
+            padding: 30px;
+            margin-bottom: 25px;
+            border-radius: 18px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.05);
+        }
+
+        h1 {
+            margin-top: 0;
+            font-size: 30px;
+        }
+
+        h2 {
+            margin-top: 0;
+            font-size: 27px;
+        }
+
+        button {
+            border: none;
+            border-radius: 12px;
+            padding: 13px 20px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .primary {
+            background: #3563e9;
+            color: white;
+        }
+
+        .secondary {
+            background: #edf0fa;
+            color: #243451;
+        }
+
+        .danger {
+            background: #db4848;
+            color: white;
+        }
+
+        .recording-controls {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        #status {
+            font-size: 15px;
+            color: #667085;
+        }
+
+        /* RECORDING INSTRUCTIONS */
+
+        .instructions {
+            margin-top: 22px;
+            margin-bottom: 20px;
+            padding: 18px 22px;
+            background: #eef4ff;
+            border: 1px solid #cbdcff;
+            border-left: 5px solid #3563e9;
+            border-radius: 12px;
+        }
+
+        .instructions h3 {
+            margin: 0 0 12px;
+            color: #2449a5;
+            font-size: 17px;
+        }
+
+        .instructions ol {
+            margin: 0;
+            padding-left: 22px;
+        }
+
+        .instructions li {
+            margin-bottom: 8px;
+            line-height: 1.5;
+            color: #344563;
+            font-size: 14px;
+        }
+
+        .instructions li:last-child {
+            margin-bottom: 0;
+        }
+
+        .instructions strong {
+            color: #172f70;
+        }
+
+        /* SPINNER */
+
+        .loading-indicator {
+            display: none;
+            align-items: center;
+            gap: 9px;
+            color: #3563e9;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .spinner {
+            width: 19px;
+            height: 19px;
+            border: 3px solid #dce5ff;
+            border-top: 3px solid #3563e9;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+
+        }
+
+        .live-text {
+            min-height: 120px;
+            max-height: 300px;
+            overflow-y: auto;
+            margin-top: 25px;
+            padding: 20px;
+            border: 1px solid #e2e5ed;
+            border-radius: 12px;
+            background: #fafbff;
+            font-size: 18px;
+            line-height: 1.7;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        .help-text {
+            margin-top: 20px;
+            color: #808899;
+            font-size: 14px;
+        }
+
+        .history-toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .left-buttons,
+        .right-buttons {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .table-wrapper {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 750px;
+        }
+
+        th,
+        td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid #edf0f3;
+            font-size: 16px;
+        }
+
+        th {
+            font-weight: bold;
+            font-size: 18px;
+        }
+
+        .checkbox-column {
+            width: 45px;
+        }
+
+        input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        .transcript-input {
+            width: 100%;
+            min-width: 220px;
+            padding: 11px;
+            font-size: 16px;
+            border: 1px solid #dce0e6;
+            border-radius: 9px;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 8px;
+        }
+
+        .save-button {
+            background: #edf0fa;
+            color: #243451;
+        }
+
+        .delete-button {
+            background: #db4848;
+            color: white;
+        }
+
+        .message {
+            margin-top: 15px;
+            color: #667085;
+            font-size: 14px;
+        }
+
+        @media (max-width: 700px) {
+
+            body {
+                padding: 12px;
+            }
+
+            .card {
+                padding: 18px;
+            }
+
+            .history-toolbar {
+                align-items: flex-start;
+            }
+
+            .right-buttons {
+                margin-left: auto;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+<div class="container">
+
+    <!-- RECORDING SECTION -->
+
+    <div class="card">
+
+        <h1>Real-Time Speech to Text</h1>
+
+
+        <!-- RECORDING INSTRUCTIONS -->
+
+        <div class="instructions">
+
+            <h3>How to use Speech to Text</h3>
+
+            <ol>
+
+                <li>
+                    Click <strong>Start Recording</strong> and allow microphone access.
+                </li>
+
+                <li>
+                    Speak clearly into your microphone.
+                </li>
+
+                <li>
+                    Click <strong>Stop</strong> when you finish speaking.
+                </li>
+
+                <li>
+                    Wait while the complete audio is processed and transcribed.
+                </li>
+
+                <li>
+                    Your final transcript will appear below and be saved automatically.
+                </li>
+
+                <li>
+                    View, edit or delete saved transcripts in Transcription History.
+                </li>
+
+            </ol>
+
+        </div>
+
+
+        <div class="recording-controls">
+
+            <button id="startButton" class="primary">
+                Start Recording
+            </button>
+
+            <button id="stopButton" class="secondary" disabled>
+                Stop
+            </button>
+
+            <span id="status">Recording stopped</span>
+
+            <div id="loadingIndicator" class="loading-indicator">
+
+                <div class="spinner"></div>
+
+                <span>Transcribing...</span>
+
+            </div>
+
+        </div>
+
+
+        <div id="liveText" class="live-text">
+            Your transcription will appear here...
+        </div>
+
+
+        <p class="help-text">
+            Allow microphone access. Speech is automatically detected
+            and transcribed in its original language.
+        </p>
+
+    </div>
+
+
+    <!-- HISTORY SECTION -->
+
+    <div class="card">
+
+        <h2>Transcription History</h2>
+
+
+        <div class="history-toolbar">
+
+            <div class="left-buttons">
+
+                <button
+                    id="refreshButton"
+                    class="secondary"
+                    onclick="loadHistory()">
+
+                    Refresh History
+
+                </button>
+
+            </div>
+
+
+            <div class="right-buttons">
+
+                <button
+                    class="danger"
+                    onclick="deleteSelected()">
+
+                    Delete Selected
+
+                </button>
+
+
+                <button
+                    class="danger"
+                    onclick="deleteAll()">
+
+                    Delete All
+
+                </button>
+
+            </div>
+
+        </div>
+
+
+        <div class="table-wrapper">
+
+            <table>
+
+                <thead>
+
+                    <tr>
+
+                        <th class="checkbox-column">
+
+                            <input
+                                type="checkbox"
+                                id="selectAll"
+                                onchange="toggleSelectAll(this)">
+
+                        </th>
+
+                        <th>Transcript</th>
+
+                        <th>Language</th>
+
+                        <th>Created</th>
+
+                        <th>Actions</th>
+
+                    </tr>
+
+                </thead>
+
+
+                <tbody id="historyBody"></tbody>
+
+            </table>
+
+        </div>
+
+
+        <p id="historyMessage" class="message"></p>
+
+    </div>
+
+</div>
+
+
+<script>
+
+    let socket = null;
+
+    let audioContext = null;
+
+    let mediaStream = null;
+
+    let processor = null;
+
+    let source = null;
+
+    let historyLoading = false;
+
+    let recordingStopping = false;
+
+    const selectedIds = new Set();
+
+    const placeholder = "Your transcription will appear here...";
+
+
+    // ----------------------------------------
+    // SPINNER CONTROL
+    // ----------------------------------------
+
+    function showSpinner() {
+
+        document.getElementById(
+            "loadingIndicator"
+        ).style.display = "flex";
+
+    }
+
+
+    function hideSpinner() {
+
+        document.getElementById(
+            "loadingIndicator"
+        ).style.display = "none";
+
+    }
+
+
+    // ----------------------------------------
+    // AUDIO CONVERSION
+    // ----------------------------------------
+
+    function downsampleBuffer(buffer, inputRate, outputRate) {
+
+        if (outputRate === inputRate) {
+            return buffer;
+        }
+
+        const ratio = inputRate / outputRate;
+
+        const newLength = Math.round(buffer.length / ratio);
+
+        const result = new Float32Array(newLength);
+
+        let offsetResult = 0;
+
+        let offsetBuffer = 0;
+
+        while (offsetResult < result.length) {
+
+            const nextOffset = Math.round(
+                (offsetResult + 1) * ratio
+            );
+
+            let sum = 0;
+
+            let count = 0;
+
+            for (
+                let i = offsetBuffer;
+                i < nextOffset && i < buffer.length;
+                i++
+            ) {
+
+                sum += buffer[i];
+
+                count++;
+
+            }
+
+            result[offsetResult] = count > 0
+                ? sum / count
+                : 0;
+
+            offsetResult++;
+
+            offsetBuffer = nextOffset;
+
+        }
+
+        return result;
+
+    }
+
+
+    function convertToInt16(floatData) {
+
+        const output = new Int16Array(floatData.length);
+
+        for (let i = 0; i < floatData.length; i++) {
+
+            const sample = Math.max(
+                -1,
+                Math.min(1, floatData[i])
+            );
+
+            output[i] = sample < 0
+                ? sample * 32768
+                : sample * 32767;
+
+        }
+
+        return output;
+
+    }
+
+
+    // ----------------------------------------
+    // LIVE TRANSCRIPTION DISPLAY
+    // ----------------------------------------
+
+    function displayTranscript(data) {
+
+        const liveText = document.getElementById("liveText");
+
+        liveText.textContent = data.text || placeholder;
+
+        liveText.scrollTop = liveText.scrollHeight;
+
+    }
+
+
+    // ----------------------------------------
+    // START RECORDING
+    // ----------------------------------------
+
+    document.getElementById("startButton").onclick = async function () {
+
+        if (socket) {
+            return;
+        }
+
+        try {
+
+            recordingStopping = false;
+
+            hideSpinner();
+
+            document.getElementById("liveText").textContent = placeholder;
+
+            document.getElementById("status").textContent =
+                "Connecting...";
+
+            mediaStream = await navigator.mediaDevices.getUserMedia({
+
+                audio: {
+                    channelCount: 1,
+                    echoCancellation: true,
+                    noiseSuppression: true
+                }
+
+            });
+
+
+            const protocol =
+                window.location.protocol === "https:"
+                    ? "wss://"
+                    : "ws://";
+
+
+            socket = new WebSocket(
+                protocol + window.location.host + "/ws/transcribe"
+            );
+
+            socket.binaryType = "arraybuffer";
+
+
+            socket.onopen = async function () {
+
+                audioContext = new AudioContext();
+
+                await audioContext.resume();
+
+                source = audioContext.createMediaStreamSource(
+                    mediaStream
+                );
+
+                processor = audioContext.createScriptProcessor(
+                    4096,
+                    1,
+                    1
+                );
+
+                source.connect(processor);
+
+                processor.connect(audioContext.destination);
+
+
+                processor.onaudioprocess = function (event) {
+
+                    if (
+                        !socket ||
+                        socket.readyState !== WebSocket.OPEN
+                    ) {
+                        return;
+                    }
+
+                    if (recordingStopping) {
+                        return;
+                    }
+
+                    const input =
+                        event.inputBuffer.getChannelData(0);
+
+                    const downsampled = downsampleBuffer(
+                        input,
+                        audioContext.sampleRate,
+                        16000
+                    );
+
+                    const pcm = convertToInt16(downsampled);
+
+                    socket.send(pcm.buffer);
+
+                };
+
+
+                document.getElementById("status").textContent =
+                    "Recording...";
+
+                document.getElementById("startButton").disabled = true;
+
+                document.getElementById("stopButton").disabled = false;
+
+            };
+
+
+            // ----------------------------------------
+            // RECEIVE SERVER MESSAGES
+            // ----------------------------------------
+
+            socket.onmessage = function (event) {
+
+                const data = JSON.parse(event.data);
+
+
+                if (data.type === "processing") {
+
+                    showSpinner();
+
+                    document.getElementById("status").textContent =
+                        "Processing audio. Please wait...";
+
+                }
+
+
+                if (data.type === "partial") {
+
+                    displayTranscript(data);
+
+                    hideSpinner();
+
+                    document.getElementById("status").textContent =
+                        "Recording...";
+
+                }
+
+
+                if (data.type === "final") {
+
+                    displayTranscript(data);
+
+                    hideSpinner();
+
+                    document.getElementById("status").textContent =
+                        "Final transcript saved successfully.";
+
+                    loadHistory();
+
+                }
+
+
+                if (data.type === "error") {
+
+                    hideSpinner();
+
+                    document.getElementById("status").textContent =
+                        data.message || "Transcription failed.";
+
+                }
+
+
+                if (data.type === "done") {
+
+                    hideSpinner();
+
+                    document.getElementById("status").textContent =
+                        "Recording stopped";
+
+                    socket.close();
+
+                }
+
+            };
+
+
+            socket.onerror = function () {
+
+                hideSpinner();
+
+                document.getElementById("status").textContent =
+                    "Connection error";
+
+            };
+
+
+            socket.onclose = function () {
+
+                socket = null;
+
+                hideSpinner();
+
+                document.getElementById("startButton").disabled = false;
+
+                document.getElementById("stopButton").disabled = true;
+
+                if (!recordingStopping) {
+
+                    document.getElementById("status").textContent =
+                        "Recording stopped";
+
+                }
+
+                recordingStopping = false;
+
+                loadHistory();
+
+            };
+
+
+        } catch (error) {
+
+            alert("Microphone access failed: " + error.message);
+
+            if (mediaStream) {
+
+                mediaStream.getTracks().forEach(
+                    track => track.stop()
+                );
+
+                mediaStream = null;
+
+            }
+
+            if (socket) {
+                socket.close();
+                socket = null;
+            }
+
+            hideSpinner();
+
+            document.getElementById("startButton").disabled = false;
+
+            document.getElementById("stopButton").disabled = true;
+
+            document.getElementById("status").textContent =
+                "Recording stopped";
+
+        }
+
+    };
+
+
+    // ----------------------------------------
+    // STOP RECORDING
+    // ----------------------------------------
+
+    document.getElementById("stopButton").onclick = function () {
+
+        stopRecording();
+
+    };
+
+
+    function stopRecording() {
+
+        if (recordingStopping) {
+            return;
+        }
+
+        recordingStopping = true;
+
+        showSpinner();
+
+        document.getElementById("status").textContent =
+            "Processing final audio. Please wait...";
+
+
+        document.getElementById("stopButton").disabled = true;
+
+
+        if (processor) {
+
+            processor.disconnect();
+
+            processor.onaudioprocess = null;
+
+            processor = null;
+
+        }
+
+
+        if (source) {
+
+            source.disconnect();
+
+            source = null;
+
+        }
+
+
+        if (mediaStream) {
+
+            mediaStream.getTracks().forEach(
+                track => track.stop()
+            );
+
+            mediaStream = null;
+
+        }
+
+
+        if (audioContext) {
+
+            audioContext.close();
+
+            audioContext = null;
+
+        }
+
+
+        if (
+            socket &&
+            socket.readyState === WebSocket.OPEN
+        ) {
+
+            socket.send("STOP");
+
+        } else {
+
+            if (socket) {
+                socket.close();
+            }
+
+        }
+
+    }
+
+
+    // ----------------------------------------
+    // CHECKBOX SELECTION
+    // ----------------------------------------
+
+    function toggleSelectAll(checkbox) {
+
+        document.querySelectorAll(".row-checkbox").forEach(item => {
+
+            item.checked = checkbox.checked;
+
+            const id = Number(item.dataset.id);
+
+            if (checkbox.checked) {
+
+                selectedIds.add(id);
+
+            } else {
+
+                selectedIds.delete(id);
+
+            }
+
+        });
+
+    }
+
+
+    function updateSelection(checkbox) {
+
+        const id = Number(checkbox.dataset.id);
+
+        if (checkbox.checked) {
+
+            selectedIds.add(id);
+
+        } else {
+
+            selectedIds.delete(id);
+
+        }
+
+        updateSelectAllCheckbox();
+
+    }
+
+
+    function updateSelectAllCheckbox() {
+
+        const checkboxes = Array.from(
+            document.querySelectorAll(".row-checkbox")
+        );
+
+        document.getElementById("selectAll").checked =
+            checkboxes.length > 0 &&
+            checkboxes.every(item => item.checked);
+
+    }
+
+
+    // ----------------------------------------
+    // LOAD TRANSCRIPTION HISTORY
+    // ----------------------------------------
+
+    async function loadHistory() {
+
+        if (historyLoading) {
+            return;
+        }
+
+        const activeElement = document.activeElement;
+
+        if (
+            activeElement &&
+            activeElement.classList.contains("transcript-input")
+        ) {
+            return;
+        }
+
+        historyLoading = true;
+
+        try {
+
+            const response = await fetch("/api/transcriptions");
+
+            if (!response.ok) {
+                throw new Error("Unable to load history");
+            }
+
+            const records = await response.json();
+
+            const tbody = document.getElementById("historyBody");
+
+            tbody.innerHTML = "";
+
+
+            const existingIds = new Set(
+                records.map(record => Number(record.id))
+            );
+
+
+            for (const id of selectedIds) {
+
+                if (!existingIds.has(id)) {
+                    selectedIds.delete(id);
+                }
+
+            }
+
+
+            records.forEach(record => {
+
+                const row = document.createElement("tr");
+
+
+                // CHECKBOX
+
+                const checkboxCell = document.createElement("td");
+
+                const checkbox = document.createElement("input");
+
+                checkbox.type = "checkbox";
+
+                checkbox.className = "row-checkbox";
+
+                checkbox.dataset.id = record.id;
+
+                checkbox.checked = selectedIds.has(
+                    Number(record.id)
+                );
+
+                checkbox.addEventListener("change", function () {
+
+                    updateSelection(this);
+
+                });
+
+                checkboxCell.appendChild(checkbox);
+
+
+                // TRANSCRIPT
+
+                const transcriptCell = document.createElement("td");
+
+                const input = document.createElement("input");
+
+                input.type = "text";
+
+                input.className = "transcript-input";
+
+                input.value = record.text || "";
+
+                transcriptCell.appendChild(input);
+
+
+                // LANGUAGE
+
+                const languageCell = document.createElement("td");
+
+                languageCell.textContent =
+                    record.language || "Unknown";
+
+
+                // CREATED DATE
+
+                const createdCell = document.createElement("td");
+
+                createdCell.textContent = record.created_at
+                    ? new Date(record.created_at).toLocaleString()
+                    : "-";
+
+
+                // ACTIONS
+
+                const actionsCell = document.createElement("td");
+
+                const actionButtons = document.createElement("div");
+
+                actionButtons.className = "action-buttons";
+
+
+                // SAVE BUTTON
+
+                const saveButton = document.createElement("button");
+
+                saveButton.textContent = "Save";
+
+                saveButton.className = "save-button";
+
+                saveButton.onclick = async function () {
+
+                    const updatedText = input.value.trim();
+
+                    if (!updatedText) {
+
+                        alert("Transcript cannot be empty.");
+
+                        return;
+
+                    }
+
+                    const result = await fetch(
+                        `/api/transcriptions/${record.id}`,
+                        {
+
+                            method: "PUT",
+
+                            headers: {
+                                "Content-Type": "application/json"
+                            },
+
+                            body: JSON.stringify({
+                                text: updatedText
+                            })
+
+                        }
+                    );
+
+
+                    if (result.ok) {
+
+                        alert("Transcript updated successfully.");
+
+                        loadHistory();
+
+                    } else {
+
+                        alert("Unable to update transcript.");
+
+                    }
+
+                };
+
+
+                // INDIVIDUAL DELETE
+
+                const deleteButton = document.createElement("button");
+
+                deleteButton.textContent = "Delete";
+
+                deleteButton.className = "delete-button";
+
+                deleteButton.onclick = async function () {
+
+                    if (!confirm("Delete this transcript?")) {
+                        return;
+                    }
+
+                    const result = await fetch(
+                        `/api/transcriptions/${record.id}`,
+                        {
+                            method: "DELETE"
+                        }
+                    );
+
+                    if (!result.ok) {
+
+                        alert("Unable to delete transcript.");
+
+                        return;
+
+                    }
+
+                    selectedIds.delete(Number(record.id));
+
+                    loadHistory();
+
+                };
+
+
+                actionButtons.appendChild(saveButton);
+
+                actionButtons.appendChild(deleteButton);
+
+                actionsCell.appendChild(actionButtons);
+
+
+                row.appendChild(checkboxCell);
+
+                row.appendChild(transcriptCell);
+
+                row.appendChild(languageCell);
+
+                row.appendChild(createdCell);
+
+                row.appendChild(actionsCell);
+
+                tbody.appendChild(row);
+
+            });
+
+
+            updateSelectAllCheckbox();
+
+            document.getElementById("historyMessage").textContent =
+                records.length + " transcription(s) found.";
+
+        } catch (error) {
+
+            console.error(error);
+
+            document.getElementById("historyMessage").textContent =
+                "Unable to load transcription history.";
+
+        } finally {
+
+            historyLoading = false;
+
+        }
+
+    }
+
+
+    // ----------------------------------------
+    // DELETE SELECTED
+    // ----------------------------------------
+
+    async function deleteSelected() {
+
+        const ids = Array.from(selectedIds);
+
+        if (ids.length === 0) {
+
+            alert("Please select at least one transcript.");
+
+            return;
+
+        }
+
+
+        if (!confirm(
+            "Delete " + ids.length + " selected transcript(s)?"
+        )) {
+            return;
+        }
+
+
+        const response = await fetch(
+            "/api/transcriptions/bulk",
+            {
+
+                method: "DELETE",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({
+                    ids: ids
+                })
+
+            }
+        );
+
+
+        if (response.ok) {
+
+            selectedIds.clear();
+
+            document.getElementById("selectAll").checked = false;
+
+            await loadHistory();
+
+            alert("Selected transcripts deleted successfully.");
+
+        } else {
+
+            alert("Unable to delete selected transcripts.");
+
+        }
+
+    }
+
+
+    // ----------------------------------------
+    // DELETE ALL
+    // ----------------------------------------
+
+    async function deleteAll() {
+
+        const response = await fetch("/api/transcriptions");
+
+        const records = await response.json();
+
+
+        if (records.length === 0) {
+
+            alert("There are no transcripts to delete.");
+
+            return;
+
+        }
+
+
+        if (!confirm(
+            "Are you sure you want to delete ALL transcripts?"
+        )) {
+            return;
+        }
+
+
+        const ids = records.map(record => record.id);
+
+
+        const result = await fetch(
+            "/api/transcriptions/bulk",
+            {
+
+                method: "DELETE",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({
+                    ids: ids
+                })
+
+            }
+        );
+
+
+        if (result.ok) {
+
+            selectedIds.clear();
+
+            document.getElementById("selectAll").checked = false;
+
+            await loadHistory();
+
+            alert("All transcripts deleted successfully.");
+
+        } else {
+
+            alert("Unable to delete transcripts.");
+
+        }
+
+    }
+
+
+    // ----------------------------------------
+    // AUTOMATIC HISTORY REFRESH
+    // ----------------------------------------
+
+    loadHistory();
+
+    setInterval(loadHistory, 2000);
+
+</script>
+
+</body>
+
+</html>
